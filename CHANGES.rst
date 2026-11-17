@@ -2,13 +2,19 @@ Changelog
 =========
 
 
+0.27.1 (unreleased)
+-------------------
+
+- Nothing changed yet.
+
+
 0.27.0 (2026-11-17)
 -------------------
 
 - Named the incoming email dms file '<scan_id>.pdf' (or '.eml') instead of 'email.pdf' (DMS-1235).
+  [chris-adam]
 - Set the incoming email creating group from the `iemail_creating_group` rules (DMS-1252).
   [chris-adam]
-
 
 0.26.0 (2026-08-14)
 -------------------
