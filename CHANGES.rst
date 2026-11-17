@@ -2,7 +2,7 @@ Changelog
 =========
 
 
-0.26.1 (unreleased)
+0.27.0 (2026-11-17)
 -------------------
 
 - Named the incoming email dms file '<scan_id>.pdf' (or '.eml') instead of 'email.pdf' (DMS-1235).
