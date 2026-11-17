@@ -5,8 +5,9 @@ Changelog
 0.27.1 (unreleased)
 -------------------
 
-- Nothing changed yet.
-
+- OutgoingGeneratedMail: always set the outgoing mail to 'signed'; mark it as 'sent' only when
+  the `PC` parameter is not set.
+  [sgeulette]
 
 0.27.0 (2026-11-17)
 -------------------

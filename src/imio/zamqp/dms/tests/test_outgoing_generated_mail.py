@@ -142,17 +142,16 @@ class TestOutgoingGeneratedMail(BaseTestClass):
         self.assertEqual(api.content.get_state(self.rep9), "signed")
         self.assertTrue(self.rep9[file_id].signed)
         # PVS/PD/PC flags (read from the original file scan_user): PVS => no new file, only scan_date
-        # registered on the original file; PD => no outgoing_date; PC => no closing transition
+        # registered on the original file; PD => no outgoing_date; PC => signed but not sent
         sid7 = self.rep7["1"].scan_id
         self.rep7["1"].scan_user = u"PC|PD|PVS"
-        rep7_state = api.content.get_state(self.rep7)
         params["external_id"] = sid7
         params["file_metadata"]["filename"] = u"whatever.pdf"
         self.consume_ogm(params)
         self.assertEqual(self.rep7.objectIds(), ["1"])  # PVS => no new file
         self.assertEqual(self.rep7["1"].scan_date.strftime("%Y-%m-%d %H:%M"), "2021-05-18 13:16")
         self.assertIsNone(self.rep7.outgoing_date)  # PD => no outgoing_date
-        self.assertEqual(api.content.get_state(self.rep7), rep7_state)  # PC => no transition
+        self.assertEqual(api.content.get_state(self.rep7), "signed")  # PC => no "sent" transition
         # manually signed file + scan_date delta > 20h + not PVS => new sending => new file created
         self.rep7["1"].scan_user = u""
         self._mark_manually_signed(self.rep7, "1", datetime.datetime(2021, 5, 15, 10, 0))

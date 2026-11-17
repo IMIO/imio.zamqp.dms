@@ -368,52 +368,48 @@ class OutgoingGeneratedMail(DMSMainFile, CommonMethods):
                     self.scan_fields["scan_date"] and self.scan_fields["scan_date"] or datetime.datetime.now()
                 )
                 self.document.reindexObject(idxs=("in_out_date",))
-            if not params["PC"]:
-                signed_transitions = {
-                    "created": ["mark_as_signed", "propose_to_be_signed", "set_to_print",
+            signed_transitions = {
+                "created": ["mark_as_signed", "propose_to_be_signed", "set_to_print",
+                            "set_validated", "propose_to_n_plus_1"],
+                "scanned": [],
+                "proposed_to_n_plus_1": ["mark_as_signed", "propose_to_be_signed", "set_to_print",
+                                         "set_validated"],
+                "to_be_signed": ["mark_as_signed"],
+                "signed": [],
+                # TODO : update after to_print wf change
+                "to_print": ["mark_as_signed", "propose_to_be_signed"],
+                "validated": ["mark_as_signed", "propose_to_be_signed"],
+            }
+            # always go to signed; PC => no closing ("mark as sent")
+            final_state = "signed"
+            trans = signed_transitions
+            if self.obj.metadata["scanner"] == u"_api_esign_":
+                # get all pdf files
+                f_uids = self.document.approval().pdf_files_uids
+                if not all([cat_elems.get(f_uid) and cat_elems[f_uid]["signed"] for lst in f_uids for f_uid in lst]):
+                    final_state = None
+            elif not params["PC"] and not (self.document.is_email() and not self.document.email_status):
+                # we try to set as sent
+                final_state = "sent"
+                trans = {
+                    "created": ["mark_as_sent", "mark_as_signed", "propose_to_be_signed", "set_to_print",
                                 "set_validated", "propose_to_n_plus_1"],
-                    "scanned": [],
-                    "proposed_to_n_plus_1": ["mark_as_signed", "propose_to_be_signed", "set_to_print",
-                                             "set_validated"],
-                    "to_be_signed": ["mark_as_signed"],
-                    "signed": [],
+                    "scanned": ["mark_as_sent"],
+                    "proposed_to_n_plus_1": ["mark_as_sent", "mark_as_signed", "propose_to_be_signed",
+                                             "set_to_print", "set_validated"],
+                    "to_be_signed": ["mark_as_sent", "mark_as_signed"],
+                    "signed": ["mark_as_sent"],
                     # TODO : update after to_print wf change
-                    "to_print": ["mark_as_signed", "propose_to_be_signed"],
-                    "validated": ["mark_as_signed", "propose_to_be_signed"],
+                    "to_print": ["mark_as_sent", "mark_as_signed", "propose_to_be_signed"],
+                    "validated": ["mark_as_sent", "mark_as_signed", "propose_to_be_signed"],
                 }
-                final_state = None
-                if self.obj.metadata["scanner"] == u"_api_esign_":
-                    # get all pdf files
-                    f_uids = self.document.approval().pdf_files_uids
-                    if all([cat_elems.get(f_uid) and cat_elems[f_uid]["signed"] for lst in f_uids for f_uid in lst]):
-                        # we try to set as signed
-                        final_state = "signed"
-                        trans = signed_transitions
-                elif self.document.is_email() and not self.document.email_status:
-                    final_state = "signed"
-                    trans = signed_transitions
-                else:
-                    # we try to set as sent
-                    final_state = "sent"
-                    trans = {
-                        "created": ["mark_as_sent", "mark_as_signed", "propose_to_be_signed", "set_to_print",
-                                    "set_validated", "propose_to_n_plus_1"],
-                        "scanned": ["mark_as_sent"],
-                        "proposed_to_n_plus_1": ["mark_as_sent", "mark_as_signed", "propose_to_be_signed",
-                                                 "set_to_print", "set_validated"],
-                        "to_be_signed": ["mark_as_sent", "mark_as_signed"],
-                        "signed": ["mark_as_sent"],
-                        # TODO : update after to_print wf change
-                        "to_print": ["mark_as_sent", "mark_as_signed", "propose_to_be_signed"],
-                        "validated": ["mark_as_sent", "mark_as_signed", "propose_to_be_signed"],
-                    }
-                if final_state:
+            if final_state:
+                state = api.content.get_state(self.document)
+                i = 0
+                while state != final_state and i < 10:
+                    do_transitions(self.document, trans.get(state, []))
                     state = api.content.get_state(self.document)
-                    i = 0
-                    while state != final_state and i < 10:
-                        do_transitions(self.document, trans.get(state, []))
-                        state = api.content.get_state(self.document)
-                        i += 1
+                    i += 1
 
     def _upload_file_extra_data(self):
         """ """
