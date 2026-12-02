@@ -8,6 +8,9 @@ Changelog
 - OutgoingGeneratedMail: always set the outgoing mail to 'signed'; mark it as 'sent' only when
   the `PC` parameter is not set.
   [sgeulette]
+- Outgoing mails: set the `print_status` (DMS-1270) of an outgoing mail created from a scan and
+  of an outgoing mail receiving the scan of its hand signed version (already printed).
+  [sgeulette]
 
 0.27.0 (2026-11-17)
 -------------------

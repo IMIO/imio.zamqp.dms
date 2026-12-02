@@ -194,6 +194,8 @@ class OutgoingMail(DMSMainFile, CommonMethods):
         if self.scan_fields["scan_date"]:
             self.metadata["outgoing_date"] = self.scan_fields["scan_date"]
         self.creating_group_split()
+        # the scanned document is already printed and signed
+        self.metadata["print_status"] = u"{:%Y-%m-%d %H:%M}".format(datetime.datetime.now())
         file_metadata = {
             "content_category": calculate_category_id(self.site["annexes_types"]["outgoing_dms_files"]
                                                       ["outgoing-scanned-dms-file"])
@@ -325,7 +327,9 @@ class OutgoingGeneratedMail(DMSMainFile, CommonMethods):
                 # update session
                 self._update_esign_session(uid)
             else:
-                # scanned document
+                # scanned document: a hand signed version, so already printed
+                if is_om and not self.document.print_status:
+                    self.document.add_print_status()
                 signed_id = None
                 # search for signed file
                 for dic in cat_elems.values():
@@ -388,7 +392,7 @@ class OutgoingGeneratedMail(DMSMainFile, CommonMethods):
                 f_uids = self.document.approval().pdf_files_uids
                 if not all([cat_elems.get(f_uid) and cat_elems[f_uid]["signed"] for lst in f_uids for f_uid in lst]):
                     final_state = None
-            elif not params["PC"] and not (self.document.is_email() and not self.document.email_status):
+            elif not params["PC"] and not self.document.email_to_be_sent():
                 # we try to set as sent
                 final_state = "sent"
                 trans = {

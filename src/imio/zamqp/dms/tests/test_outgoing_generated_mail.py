@@ -106,6 +106,7 @@ class TestOutgoingGeneratedMail(BaseTestClass):
         self.assertEqual(self.rep8.objectIds(), ["1"])
         self.assertIsNone(self.rep8.outgoing_date)
         self.assertEqual(api.content.get_state(self.rep8), "created")
+        self.assertIsNone(self.rep8.print_status)
         # existing file, not email, creation
         self.assertEqual(self.rep8["1"].scan_id, "012999900000008")
         params["external_id"] = u"012999900000008"  # rep8 file 1
@@ -116,6 +117,9 @@ class TestOutgoingGeneratedMail(BaseTestClass):
         self.assertFalse(self.rep8.is_email())
         self.assertEqual(api.content.get_state(self.rep8), "sent")
         self.assertTrue(self.rep8[file_id].signed)
+        print_status = self.rep8.print_status  # a hand signed version, so printed
+        self.assertTrue(print_status)
+        self.assertEqual(len(self.pc(UID=self.rep8.UID(), markers="printed")), 1)
         # existing file, not email, update
         params["file_metadata"]["scan_hour"] = u"14:16:29"  # change hour
         params["version"] = 2
@@ -125,6 +129,7 @@ class TestOutgoingGeneratedMail(BaseTestClass):
         self.assertEqual(self.rep8[file_id].UID(), old_uid)  # in-place update preserves UID
         self.assertEqual(self.rep8.outgoing_date.strftime("%Y-%m-%d %H:%M"), "2021-05-18 14:16")
         self.assertEqual(self.rep8[file_id].scan_date.strftime("%Y-%m-%d %H:%M"), "2021-05-18 14:16")
+        self.assertEqual(self.rep8.print_status, print_status)  # already set: unchanged
         self.assertFalse(self.rep8.is_email())
         self.assertEqual(api.content.get_state(self.rep8), "sent")
         self.assertTrue(self.rep8[file_id].signed)
@@ -152,6 +157,7 @@ class TestOutgoingGeneratedMail(BaseTestClass):
         self.assertEqual(self.rep7["1"].scan_date.strftime("%Y-%m-%d %H:%M"), "2021-05-18 13:16")
         self.assertIsNone(self.rep7.outgoing_date)  # PD => no outgoing_date
         self.assertEqual(api.content.get_state(self.rep7), "signed")  # PC => no "sent" transition
+        self.assertTrue(self.rep7.print_status)  # PVS => printed anyway
         # manually signed file + scan_date delta > 20h + not PVS => new sending => new file created
         self.rep7["1"].scan_user = u""
         self._mark_manually_signed(self.rep7, "1", datetime.datetime(2021, 5, 15, 10, 0))
@@ -262,6 +268,7 @@ class TestOutgoingGeneratedMail(BaseTestClass):
         self.assertEqual(self.rep8["1"].signed, True)
         self.assertNotEqual(self.rep8["1"].file.size, old_file_size)
         self.assertEqual(api.content.get_state(self.rep8), "signed")
+        self.assertIsNone(self.rep8.print_status)  # esigned: not printed
         self.assertEqual(sessions["sessions"][0]["files"][0]["status"], "received")
         self.assertEqual(sessions["sessions"][0]["state"], "finalized")
         # SECOND CASE: 0 signer, 0 approver, 1 seal
