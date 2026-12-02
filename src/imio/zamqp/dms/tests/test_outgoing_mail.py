@@ -84,6 +84,8 @@ class TestOutgoingMail(BaseTestClass):
         self.assertIsNone(obj.assigned_user)
         self.assertEqual(api.content.get_state(obj), "scanned")
         self.assertEqual(obj.outgoing_date.strftime("%Y-%m-%d %H:%M"), "2025-12-07 13:16")
+        self.assertTrue(obj.print_status)  # already printed and signed
+        self.assertEqual(len(self.pc(UID=obj.UID(), markers="printed")), 1)
         expected_cc = calculate_category_id(
             self.portal["annexes_types"]["outgoing_dms_files"]["outgoing-scanned-dms-file"]
         )
