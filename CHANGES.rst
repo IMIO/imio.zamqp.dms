@@ -2,7 +2,7 @@ Changelog
 =========
 
 
-0.27.1 (unreleased)
+0.28.0 (2026-12-04)
 -------------------
 
 - OutgoingGeneratedMail: always set the outgoing mail to 'signed'; mark it as 'sent' only when
